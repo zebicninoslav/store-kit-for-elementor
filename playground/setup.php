@@ -15,6 +15,28 @@ require_once ABSPATH . 'wp-admin/includes/media.php';
 
 add_filter( 'pre_wp_mail', '__return_false' );
 
+// Print the real reason if anything below fails, so the Playground error is readable.
+add_filter( 'wp_fatal_error_handler_enabled', '__return_false' );
+ini_set( 'display_errors', '1' ); // phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed
+error_reporting( E_ALL & ~E_DEPRECATED & ~E_NOTICE ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
+register_shutdown_function(
+	static function () {
+		$error = error_get_last();
+		if ( $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR ), true ) ) {
+			echo "\nSTORE KIT SETUP ERROR: " . $error['message'] . ' in ' . $error['file'] . ':' . $error['line'] . "\n"; // phpcs:ignore
+		}
+	}
+);
+set_exception_handler(
+	static function ( $e ) {
+		echo "\nSTORE KIT SETUP ERROR: " . get_class( $e ) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n"; // phpcs:ignore
+		exit( 1 );
+	}
+);
+
+// Elementor checks permissions when a page is saved, so act as the admin.
+wp_set_current_user( 1 );
+
 update_option( 'blogname', 'Nino Studio' );
 update_option( 'blogdescription', 'Handmade wooden fishing lures' );
 update_option( 'woocommerce_currency', 'EUR' );
