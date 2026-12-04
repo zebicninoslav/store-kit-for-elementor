@@ -105,9 +105,34 @@
 		} );
 	}
 
+	/**
+	 * Formats a number the way the store formats prices.
+	 *
+	 * @param {number} amount Amount in the store currency.
+	 * @return {string} e.g. "€24.00" or "1.200,00 RSD".
+	 */
+	function formatPrice( amount ) {
+		var c = config.currency || { symbol: '', position: 'left', decimals: 2, decimal: '.', thousand: ',' };
+		var fixed = Math.abs( amount ).toFixed( c.decimals );
+		var parts = fixed.split( '.' );
+		parts[ 0 ] = parts[ 0 ].replace( /\B(?=(\d{3})+(?!\d))/g, c.thousand );
+		var number = ( amount < 0 ? '-' : '' ) + parts.join( c.decimal );
+		switch ( c.position ) {
+			case 'right':
+				return number + c.symbol;
+			case 'left_space':
+				return c.symbol + '\u00a0' + number;
+			case 'right_space':
+				return number + '\u00a0' + c.symbol;
+			default:
+				return c.symbol + number;
+		}
+	}
+
 	window.StoreKit = {
 		config: config,
 		ready: ready,
 		request: request,
+		formatPrice: formatPrice,
 	};
 } )( window, document );

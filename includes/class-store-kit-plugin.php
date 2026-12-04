@@ -100,6 +100,7 @@ class Store_Kit_Plugin {
 	 * the widget's get_script_depends() and get_style_depends().
 	 */
 	public static function register_assets() {
+		wp_register_style( 'store-kit', STORE_KIT_URL . 'assets/store-kit.css', array(), STORE_KIT_VERSION );
 		wp_register_script(
 			'store-kit',
 			STORE_KIT_URL . 'assets/store-kit.js',
@@ -111,11 +112,17 @@ class Store_Kit_Plugin {
 			'store-kit',
 			'window.storeKitConfig = ' . wp_json_encode(
 				array(
-					'restUrl' => esc_url_raw( rest_url( 'store-kit/v1/' ) ),
-					'nonce'   => wp_create_nonce( 'wp_rest' ),
-					'i18n'    => array(
-						'error' => __( 'Something went wrong. Please try again.', 'store-kit' ),
+					'restUrl'  => esc_url_raw( rest_url( 'store-kit/v1/' ) ),
+					'storeApi' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
+					'nonce'    => wp_create_nonce( 'wp_rest' ),
+					'i18n'     => array(
+						'error'     => __( 'Something went wrong. Please try again.', 'store-kit' ),
+						'added'     => __( 'Added to your cart.', 'store-kit' ),
+						'viewCart'  => __( 'View cart', 'store-kit' ),
+						'partly'    => __( 'Some products could not be added. Please check them on their own pages.', 'store-kit' ),
+						'selectOne' => __( 'Select at least one product.', 'store-kit' ),
 					),
+					'currency' => self::currency(),
 				)
 			) . ';',
 			'before'
@@ -124,13 +131,32 @@ class Store_Kit_Plugin {
 		foreach ( Store_Kit_Widgets::active() as $id => $widget ) {
 			$base = 'widgets/' . $id . '/' . $id;
 			if ( file_exists( STORE_KIT_DIR . $base . '.css' ) ) {
-				wp_register_style( 'store-kit-' . $id, STORE_KIT_URL . $base . '.css', array(), STORE_KIT_VERSION );
+				wp_register_style( 'store-kit-' . $id, STORE_KIT_URL . $base . '.css', array( 'store-kit' ), STORE_KIT_VERSION );
 			}
 			if ( file_exists( STORE_KIT_DIR . $base . '.js' ) ) {
 				$deps = array_merge( array( 'store-kit' ), isset( $widget['script_deps'] ) ? $widget['script_deps'] : array() );
 				wp_register_script( 'store-kit-' . $id, STORE_KIT_URL . $base . '.js', $deps, STORE_KIT_VERSION, array( 'in_footer' => true ) );
 			}
 		}
+	}
+
+	/**
+	 * Store currency format, so prices built in the browser match WooCommerce.
+	 *
+	 * @return array|null
+	 */
+	public static function currency() {
+		if ( ! function_exists( 'get_woocommerce_currency_symbol' ) ) {
+			return null;
+		}
+		return array(
+			'symbol'    => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+			'position'  => get_option( 'woocommerce_currency_pos', 'left' ),
+			'decimals'  => wc_get_price_decimals(),
+			'decimal'   => wc_get_price_decimal_separator(),
+			'thousand'  => wc_get_price_thousand_separator(),
+			'taxInCart' => 'incl' === get_option( 'woocommerce_tax_display_cart' ),
+		);
 	}
 
 	/**

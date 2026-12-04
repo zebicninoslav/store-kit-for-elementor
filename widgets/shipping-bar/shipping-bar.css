@@ -1,0 +1,55 @@
+/* Free Shipping Bar */
+
+.sk-ship {
+	--sk-ship-fill: #2f4bd8;
+	--sk-ship-done: #15803d;
+	box-sizing: border-box;
+	padding: 14px 18px;
+	border-radius: 10px;
+	background: #f3f5f9;
+	color: #16181d;
+}
+
+.sk-ship[hidden] {
+	display: none;
+}
+
+.sk-ship__message {
+	margin: 0;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+.sk-ship__message strong {
+	font-weight: 700;
+}
+
+.sk-ship__track {
+	position: relative;
+	height: 8px;
+	margin-top: 10px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #dde2ea;
+}
+
+.sk-ship__fill {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 0;
+	border-radius: inherit;
+	background: var(--sk-ship-fill);
+	transition: width 0.4s ease, background-color 0.3s;
+}
+
+.sk-ship--done .sk-ship__fill {
+	background: var(--sk-ship-done);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sk-ship__fill {
+		transition: none;
+	}
+}

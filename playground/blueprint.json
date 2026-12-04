@@ -2,34 +2,78 @@
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
 		"title": "Store Kit for Elementor demo",
-		"description": "Five Elementor widgets for stores and business sites, on a small demo shop.",
+		"description": "Five Elementor widgets on a small demo shop: AJAX product grid, frequently bought together, free shipping bar, ACF repeater grid and pricing table.",
 		"author": "zebicninoslav",
-		"categories": [ "Elementor", "WooCommerce" ]
+		"categories": [
+			"Elementor",
+			"WooCommerce"
+		]
 	},
 	"landingPage": "/",
-	"preferredVersions": { "php": "8.3", "wp": "latest" },
-	"features": { "networking": true },
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"features": {
+		"networking": true
+	},
 	"steps": [
-		{ "step": "login", "username": "admin", "password": "password" },
+		{
+			"step": "login",
+			"username": "admin",
+			"password": "password"
+		},
 		{
 			"step": "installTheme",
-			"themeData": { "resource": "wordpress.org/themes", "slug": "hello-elementor" },
-			"options": { "activate": true }
+			"themeData": {
+				"resource": "wordpress.org/themes",
+				"slug": "hello-elementor"
+			},
+			"options": {
+				"activate": true
+			}
 		},
 		{
 			"step": "installPlugin",
-			"pluginData": { "resource": "wordpress.org/plugins", "slug": "elementor" },
-			"options": { "activate": true }
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "elementor"
+			},
+			"options": {
+				"activate": true
+			}
 		},
 		{
 			"step": "installPlugin",
-			"pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" },
-			"options": { "activate": true }
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "woocommerce"
+			},
+			"options": {
+				"activate": true
+			}
 		},
 		{
 			"step": "installPlugin",
-			"pluginData": { "resource": "git:directory", "url": "https://github.com/zebicninoslav/store-kit-for-elementor", "ref": "main", "path": "/" },
-			"options": { "activate": true }
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "secure-custom-fields"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/zebicninoslav/store-kit-for-elementor",
+				"ref": "main",
+				"path": "/"
+			},
+			"options": {
+				"activate": true
+			}
 		},
 		{
 			"step": "runPHP",

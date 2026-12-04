@@ -106,7 +106,8 @@ $store_kit_catalog = array(
 	array( 'Deep Diver 11 cm', 31, '', 8, 'Wobblers', 'drina-wobbler.jpg', 8, false ),
 );
 
-$store_kit_images = array();
+$store_kit_images   = array();
+$store_kit_products = array();
 foreach ( $store_kit_catalog as $store_kit_index => $store_kit_row ) {
 	list( $name, $price, $sale, $stock, $category, $image, $sales, $featured ) = $store_kit_row;
 
@@ -130,6 +131,37 @@ foreach ( $store_kit_catalog as $store_kit_index => $store_kit_row ) {
 	$product->set_image_id( $store_kit_images[ $image ] );
 	$product->set_total_sales( $sales );
 	$product->save();
+	$store_kit_products[ $name ] = $product->get_id();
+}
+
+// Cross-sells for Frequently Bought Together.
+$store_kit_main = wc_get_product( $store_kit_products['Drina Wobbler 9 cm'] );
+$store_kit_main->set_cross_sell_ids( array( $store_kit_products['Silver Minnow 5 cm'], $store_kit_products['Topwater Popper 7 cm'] ) );
+$store_kit_main->save();
+
+// Shipping: flat rate, and free shipping over 60 for everyone.
+$store_kit_zone = new WC_Shipping_Zone( 0 );
+if ( ! $store_kit_zone->get_shipping_methods() ) {
+	$store_kit_flat = $store_kit_zone->add_shipping_method( 'flat_rate' );
+	update_option(
+		'woocommerce_flat_rate_' . $store_kit_flat . '_settings',
+		array(
+			'title'      => 'Standard shipping',
+			'tax_status' => 'none',
+			'cost'       => '5',
+		)
+	);
+	$store_kit_free = $store_kit_zone->add_shipping_method( 'free_shipping' );
+	update_option(
+		'woocommerce_free_shipping_' . $store_kit_free . '_settings',
+		array(
+			'title'            => 'Free shipping',
+			'requires'         => 'min_amount',
+			'min_amount'       => '60',
+			'ignore_discounts' => 'no',
+		)
+	);
+	WC_Cache_Helper::get_transient_version( 'shipping', true );
 }
 
 /**
@@ -201,10 +233,53 @@ function store_kit_demo_section( $title, $intro, $widget, array $settings = arra
 
 $store_kit_sections = array(
 	store_kit_demo_section(
+		'Free Shipping Bar',
+		'Reads the free shipping minimum (60 €) from WooCommerce. Add products below and watch it update without a page reload.',
+		'store-kit-shipping-bar',
+		array( 'mode' => 'auto' )
+	),
+	store_kit_demo_section(
 		'AJAX Product Grid',
 		'Pick a category, set a price range or change the sort: the grid updates without reloading. Load more adds the next products.',
 		'store-kit-product-grid',
 		array( 'per_page' => 8 )
+	),
+	store_kit_demo_section(
+		'Frequently Bought Together',
+		'Uncheck a product and the total changes. One button adds the rest to the cart through WooCommerce\'s own AJAX.',
+		'store-kit-bought-together',
+		array(
+			'main'       => 'pick',
+			'product_id' => $store_kit_products['Drina Wobbler 9 cm'],
+			'source'     => 'cross_sells',
+		)
+	),
+	store_kit_demo_section(
+		'Pricing Table',
+		'Switch between monthly and yearly. Both prices are in the HTML, so the table works before JavaScript loads.',
+		'store-kit-pricing-table'
+	),
+	store_kit_demo_section(
+		'ACF Repeater Grid: cards',
+		'Rows of an ACF repeater field called "services", shown as cards. No code, just the field name.',
+		'store-kit-acf-repeater',
+		array(
+			'field'     => 'services',
+			'layout'    => 'cards',
+			'link_text' => 'Learn more',
+		)
+	),
+	store_kit_demo_section(
+		'ACF Repeater Grid: FAQ',
+		'The same widget as an accordion, with optional FAQ schema for Google.',
+		'store-kit-acf-repeater',
+		array(
+			'field'     => 'faq',
+			'layout'    => 'accordion',
+			'key_title' => 'question',
+			'key_text'  => 'answer',
+			'schema'    => 'yes',
+		)
 	),
 );
 
@@ -228,6 +303,109 @@ if ( $store_kit_page && ! is_wp_error( $store_kit_page ) ) {
 
 	update_option( 'show_on_front', 'page' );
 	update_option( 'page_on_front', $store_kit_page );
+
+	store_kit_demo_fields( $store_kit_page, $store_kit_images );
+}
+
+/**
+ * Two repeater fields (services, faq) on the demo page, with content.
+ * Needs ACF PRO or Secure Custom Fields; skipped quietly without them.
+ *
+ * @param int   $page   Demo page id.
+ * @param array $images Image attachment ids by file name.
+ */
+function store_kit_demo_fields( $page, array $images ) {
+	if ( ! function_exists( 'acf_import_field_group' ) || ! function_exists( 'update_field' ) ) {
+		return;
+	}
+
+	acf_import_field_group(
+		array(
+			'key'      => 'group_store_kit_demo',
+			'title'    => 'Store Kit demo',
+			'fields'   => array(
+				array(
+					'key'        => 'field_sk_services',
+					'label'      => 'Services',
+					'name'       => 'services',
+					'type'       => 'repeater',
+					'layout'     => 'block',
+					'sub_fields' => array(
+						array( 'key' => 'field_sk_s_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text' ),
+						array( 'key' => 'field_sk_s_text', 'label' => 'Text', 'name' => 'text', 'type' => 'textarea' ),
+						array( 'key' => 'field_sk_s_image', 'label' => 'Image', 'name' => 'image', 'type' => 'image', 'return_format' => 'array' ),
+						array( 'key' => 'field_sk_s_link', 'label' => 'Link', 'name' => 'link', 'type' => 'link', 'return_format' => 'array' ),
+					),
+				),
+				array(
+					'key'        => 'field_sk_faq',
+					'label'      => 'FAQ',
+					'name'       => 'faq',
+					'type'       => 'repeater',
+					'layout'     => 'block',
+					'sub_fields' => array(
+						array( 'key' => 'field_sk_f_q', 'label' => 'Question', 'name' => 'question', 'type' => 'text' ),
+						array( 'key' => 'field_sk_f_a', 'label' => 'Answer', 'name' => 'answer', 'type' => 'wysiwyg' ),
+					),
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'page_type',
+						'operator' => '==',
+						'value'    => 'front_page',
+					),
+				),
+			),
+		)
+	);
+
+	$shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+
+	update_field(
+		'field_sk_services',
+		array(
+			array(
+				'field_sk_s_title' => 'Hand-carved lures',
+				'field_sk_s_text'  => 'Every lure is carved from linden wood, weighted by hand and tested in the Drina before it ships.',
+				'field_sk_s_image' => isset( $images['jerkbait-roach.jpg'] ) ? $images['jerkbait-roach.jpg'] : 0,
+				'field_sk_s_link'  => array( 'url' => $shop, 'title' => '', 'target' => '' ),
+			),
+			array(
+				'field_sk_s_title' => 'Gift cards',
+				'field_sk_s_text'  => 'Not sure which lure your angler friend needs? A gift card lets them choose.',
+				'field_sk_s_image' => isset( $images['gift-card.jpg'] ) ? $images['gift-card.jpg'] : 0,
+				'field_sk_s_link'  => array( 'url' => $shop, 'title' => '', 'target' => '' ),
+			),
+			array(
+				'field_sk_s_title' => 'Fast shipping',
+				'field_sk_s_text'  => 'In-stock lures ship the next working day, with tracking, across Europe.',
+				'field_sk_s_image' => isset( $images['glider-pike.jpg'] ) ? $images['glider-pike.jpg'] : 0,
+				'field_sk_s_link'  => array( 'url' => $shop, 'title' => '', 'target' => '' ),
+			),
+		),
+		$page
+	);
+
+	update_field(
+		'field_sk_faq',
+		array(
+			array(
+				'field_sk_f_q' => 'How long does shipping take?',
+				'field_sk_f_a' => '<p>In-stock lures ship the next working day. Delivery takes 2 to 5 days in Europe.</p>',
+			),
+			array(
+				'field_sk_f_q' => 'Do you ship outside Europe?',
+				'field_sk_f_a' => '<p>Yes, with DHL. Shipping is calculated at checkout.</p>',
+			),
+			array(
+				'field_sk_f_q' => 'Which lure should I start with?',
+				'field_sk_f_a' => '<p>For pike, start with the <strong>Glider Pike Bait</strong>. For perch and chub, the <strong>Silver Minnow</strong>.</p>',
+			),
+		),
+		$page
+	);
 }
 
 flush_rewrite_rules();

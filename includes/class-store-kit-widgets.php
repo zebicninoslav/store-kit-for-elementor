@@ -29,6 +29,32 @@ class Store_Kit_Widgets {
 				'requires'    => array( 'woocommerce' ),
 				'script_deps' => array( 'wc-add-to-cart' ),
 			),
+			'bought-together' => array(
+				'label'       => __( 'Frequently Bought Together', 'store-kit' ),
+				'description' => __( 'A product with two or three matching products, a live total and one button that adds the selected ones to the cart.', 'store-kit' ),
+				'class'       => 'Store_Kit_Bought_Together_Widget',
+				'requires'    => array( 'woocommerce' ),
+				'script_deps' => array( 'jquery', 'wc-add-to-cart' ),
+			),
+			'shipping-bar'    => array(
+				'label'       => __( 'Free Shipping Bar', 'store-kit' ),
+				'description' => __( 'Shows how much more the customer needs to spend for free shipping, and updates live as the cart changes.', 'store-kit' ),
+				'class'       => 'Store_Kit_Shipping_Bar_Widget',
+				'requires'    => array( 'woocommerce' ),
+				'script_deps' => array( 'jquery' ),
+			),
+			'acf-repeater'    => array(
+				'label'       => __( 'ACF Repeater Grid', 'store-kit' ),
+				'description' => __( 'Shows the rows of an ACF repeater field (team, services, FAQ) as cards or an accordion, without code.', 'store-kit' ),
+				'class'       => 'Store_Kit_Acf_Repeater_Widget',
+				'requires'    => array( 'acf' ),
+			),
+			'pricing-table'   => array(
+				'label'       => __( 'Pricing Table', 'store-kit' ),
+				'description' => __( 'Pricing plans with a monthly / yearly switch, a highlighted plan and a feature list.', 'store-kit' ),
+				'class'       => 'Store_Kit_Pricing_Table_Widget',
+				'requires'    => array(),
+			),
 		);
 	}
 
